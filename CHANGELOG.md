@@ -2,6 +2,7 @@
 
 ## Em desenvolvimento
 
+- O resultado conjunto de Linux e Windows identifica o evento que o produziu. A proteção da `main` pode exigir o check específico do pull request.
 - A CI compilou a CLI e executou `doctor`, `self-test`, 20 testes Rust do workspace, dois testes nativos optativos e dois CTest em Ubuntu 24.04 e Windows Server 2022 x64. Cada build monta um pacote experimental e as fontes correspondentes. O laboratório em loopback aceita também WirePlumber 0.4 do Ubuntu 24.04 e pode exercitar o binário descarregado. [CI e reprodução](docs/poc/ci.md)
 
 - Instalação do adaptador a partir das mensagens JSON de Cargo, compatível com a alteração do layout interno de compilação em Cargo 1.100.
