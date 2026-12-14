@@ -20,7 +20,7 @@ from pj_revision import COMMIT, REMOTE, ROOT, TAG, git, source_hashes, verify_ch
 PJ = ROOT / ".build/pjproject"
 PROJECT_FILES = [
     "Cargo.lock", "Cargo.toml", "LICENSE", "THIRD_PARTY_NOTICES.md", "crates", "cmake",
-    "scripts/build-linux.sh", "scripts/build-windows.ps1", "scripts/fetch-linux.sh",
+    "scripts/build-cli.py", "scripts/build-linux.sh", "scripts/build-windows.ps1", "scripts/fetch-linux.sh",
     "scripts/fetch-windows.ps1", "scripts/fetch-pj.py",
 ]
 # CMake reads each library's configuration (including pjsip-apps with apps OFF).
@@ -168,7 +168,7 @@ def rebuild_source_archive(archive, directory, cli):
     build = [sys.executable, "cmake/build-pj.py", "--source-kit"]
     if os.name != "nt" and env.get("MACROSIP_ALSA_PREFIX"):
         build += ["--alsa-prefix", str(Path(env["MACROSIP_ALSA_PREFIX"]).resolve())]
-    for command in (build, ["cargo", "build", "--locked", "--offline", "--release", "-p", "macrosip-cli"]):
+    for command in (build, [sys.executable, "scripts/build-cli.py", "--offline"]):
         subprocess.run(command, cwd=directory, env=env, check=True)
     release = directory / "target/release"
     subprocess.run([release / cli, "--version"], cwd=release, env=runtime_environment(release),

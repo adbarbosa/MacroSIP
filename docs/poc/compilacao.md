@@ -1,6 +1,6 @@
 # Compilar a CLI experimental
 
-Executar os comandos na raiz de uma cópia local do MacroSIP. O produto depende de Rust stable, de um compilador nativo x64, de Git, de Python 3 e de CMake 3.28 ou posterior. O build de PJ produz arquivos estáticos e exporta o pacote CMake `Pj`. Cargo compila um adaptador partilhado ligado a `Pj::pjsua-lib` e coloca-o junto da CLI. Os testes do núcleo podem ser executados antes de obter PJPROJECT. [Integração oficial com CMake](https://docs.pjsip.org/en/2.18/get-started/cmake/using.html)
+Executar os comandos na raiz de uma cópia local do MacroSIP. O produto depende de Rust stable, de um compilador nativo x64, de Git, de Python 3 e de CMake 3.28 ou posterior. O build de PJ produz arquivos estáticos e exporta o pacote CMake `Pj`. Cargo e CMake compilam o adaptador partilhado ligado a `Pj::pjsua-lib`. O script de build instala-o junto da CLI. Os testes do núcleo podem ser executados antes de obter PJPROJECT. [Integração oficial com CMake](https://docs.pjsip.org/en/2.18/get-started/cmake/using.html)
 
 ## Bash em Linux x86_64
 
@@ -22,7 +22,7 @@ bash scripts/build-linux.sh
 
 A obtenção é explícita. O primeiro script faz o clone caso a pasta ainda não exista ou verifica um checkout existente. Valida o URL oficial, o HEAD e o destino da tag anotada `2.18` em `bd4a7189d83d94237b6f42f3b8274664dbe6ff94`, bem como o estado da árvore. A verificação compara origem e revisão. O procedimento não verifica uma assinatura de mantenedor. [Release oficial](https://github.com/pjsip/pjproject/releases/tag/2.18) · [Verificação de revisão](../../cmake/pj_revision.py)
 
-O build executa `python3 cmake/build-pj.py`, que configura CMake com `--fresh -C cmake/pj-profile.cmake`, exige ALSA, compila em Release e instala em `.build/pj-install`. Segue-se `cargo build --locked --release -p macrosip-cli`. Os diretórios predefinidos da fonte e da compilação são `.build/pjproject` e `.build/pj-build`. As variáveis CMake resolvidas podem ser consultadas com `cmake -LAH -N .build/pj-build`.
+O build executa `python3 cmake/build-pj.py`, que configura CMake com `--fresh -C cmake/pj-profile.cmake`, exige ALSA, compila em Release e instala em `.build/pj-install`. Segue-se `python3 scripts/build-cli.py`, que chama Cargo em Release com `--locked` e instala o adaptador junto do executável pelos caminhos emitidos na saída JSON de Cargo. Os diretórios predefinidos da fonte e da compilação são `.build/pjproject` e `.build/pj-build`. As variáveis CMake resolvidas podem ser consultadas com `cmake -LAH -N .build/pj-build`.
 
 Se os ficheiros de desenvolvimento ALSA estiverem num prefixo local, definir `MACROSIP_ALSA_PREFIX` com o diretório que contém `include/` e `lib/` antes de invocar o build. Nesta máquina o cabeçalho e a ligação de desenvolvimento do pacote oficial 1.2.11-1ubuntu0.6 foram extraídos no workspace. A biblioteca partilhada efetiva foi a da distribuição. Com esse prefixo, o comando de compilação é:
 
@@ -98,7 +98,6 @@ cargo fmt --all -- --check
 cargo test --locked -p macrosip-core
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
-cargo build --locked --release -p macrosip-cli
 cargo run --locked --release -p macrosip-cli -- doctor
 cargo test --locked -p macrosip-pjsip-sys native_partial_init_and_two_lifecycles -- --ignored
 cargo test --locked -p macrosip-pjsip stale_callback_after_native_engine_recreation -- --ignored

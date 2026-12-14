@@ -6,9 +6,9 @@ Em KDE neon x86_64, duas CLI registaram-se em Asterisk e completaram dez chamada
 
 ## Binários experimentais
 
-Quando houver uma execução publicada, abra **Actions → MacroSIP CI**, selecione o push pelo commit e procure **Artifacts** no resumo. Descarregue o `.tar.gz` de Linux ou o `.zip` de Windows e o pacote `macrosip-sources` da mesma plataforma e revisão. Compare as somas SHA-256 com o resumo e extraia os ficheiros para uma pasta vazia.
+Abra **Actions → MacroSIP CI**, selecione o push pelo commit e procure **Artifacts** no resumo. Descarregue o `.tar.gz` de Linux ou o `.zip` de Windows e o pacote `macrosip-sources` da mesma plataforma e revisão. Compare as somas SHA-256 com o resumo e extraia os ficheiros para uma pasta vazia.
 
-Mantenha a CLI ao lado da biblioteca e execute `./macrosip-cli doctor` ou `.\macrosip-cli.exe doctor`. O ficheiro `PACKAGE.md` acompanha ambos os pacotes. A primeira execução no GitHub está pendente. [Cobertura, artefactos e custos da CI](docs/poc/ci.md)
+Mantenha a CLI ao lado da biblioteca e execute `./macrosip-cli doctor` ou `.\macrosip-cli.exe doctor`. O ficheiro `PACKAGE.md` acompanha ambos os pacotes. [Cobertura, artefactos e custos da CI](docs/poc/ci.md)
 
 ## Experimentar
 

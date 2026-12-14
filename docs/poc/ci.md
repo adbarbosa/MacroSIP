@@ -25,6 +25,6 @@ Execute o build e o teste do núcleo pela ordem indicada no guia da plataforma. 
 
 ## Utilização do GitHub Actions
 
-A matriz tem um limite de 30 minutos por job e as execuções ultrapassadas da mesma branch e evento são canceladas. Push e PR têm grupos diferentes para que a abertura do PR preserve a execução consultada. Os tempos reais de cada job ficam na página do run. Enquanto a primeira execução estiver pendente, faltam medições remotas para ajustar os limites.
+A matriz tem um limite de 30 minutos por job e as execuções ultrapassadas da mesma branch e evento são canceladas. Push e PR têm grupos diferentes para que a abertura do PR preserve a execução consultada. Os tempos reais de cada job ficam na página do run. As medições por plataforma e o âmbito dos ensaios constam da [matriz de resultados](resultados.md).
 
 Em repositórios privados, os minutos de computação e o armazenamento de artefactos consomem as franquias aplicáveis à conta. A retenção é de sete dias. Este workflow não utiliza armazenamento de cache. Um alerta de orçamento apenas notifica o proprietário. Para excluir despesas antes do primeiro push, verificar a cobertura de computação e armazenamento ou um limite de zero com **Stop usage when budget limit is reached** aplicável a todo o Actions. Os runners standard têm computação gratuita em repositórios públicos. [Faturação do Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [Orçamentos e bloqueios](https://docs.github.com/en/billing/how-tos/set-up-budgets)

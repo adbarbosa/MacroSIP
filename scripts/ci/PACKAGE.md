@@ -18,7 +18,7 @@ Na raiz do kit extraído, com a toolchain Rust indicada no manifesto, Python 3 e
 
 ```bash
 python3 cmake/build-pj.py --source-kit
-cargo build --offline --locked --release -p macrosip-cli
+python3 scripts/build-cli.py --offline
 ```
 
 Em Windows use `python` em vez de `python3`. O resultado fica em `target/release/`. Para experimentar uma alteração a Resample, modifique as fontes em `pjproject/third_party/resample/` e atualize em `pjproject-sha256.json` as somas dos ficheiros que alterou intencionalmente. Repita os dois comandos numa nova extração com essas alterações. O primeiro reconstrói e instala Resample e PJPROJECT, o segundo volta a ligar o adaptador partilhado e a CLI.

@@ -28,4 +28,4 @@ else
     exit 2
 fi
 cd -- "$root"
-exec cargo build --locked --release -p macrosip-cli
+exec python3 "$root/scripts/build-cli.py"

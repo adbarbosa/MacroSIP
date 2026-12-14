@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use std::env;
-use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -61,23 +60,4 @@ fn main() {
     let link_dir = stage.join("lib");
     println!("cargo:rustc-link-search=native={}", link_dir.display());
     println!("cargo:rustc-link-lib=dylib=macrosip_native");
-    let filename = if windows {
-        "macrosip_native.dll"
-    } else {
-        "libmacrosip_native.so"
-    };
-    // Cargo places OUT_DIR under <profile>/build/<package-hash>/out, also
-    // when using CARGO_TARGET_DIR. Ship the adapter next to the executable
-    // for direct launches; Cargo run/test supplies link_dir to the loader.
-    let profile = output.ancestors().nth(3).expect("Cargo profile directory");
-    let destination = profile.join(filename);
-    let source = link_dir.join(filename);
-    // Keep an existing DLL mapped by a concurrent test untouched on rebuild
-    // if the bits did not change.
-    if fs::read(&destination).ok() != Some(fs::read(&source).expect("read native adapter")) {
-        let temp = profile.join(format!("{filename}.{}.tmp", std::process::id()));
-        fs::copy(&source, &temp).expect("stage native adapter");
-        fs::rename(&temp, destination)
-            .expect("install native adapter next to executable (close running CLI on Windows)");
-    }
 }
