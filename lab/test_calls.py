@@ -18,6 +18,7 @@ import threading
 import time
 
 from central import Central, EXTENSIONS, ROOT
+from pipewire_graph import SnapshotUnavailable, read_snapshot
 
 
 def passed(label):
@@ -348,21 +349,41 @@ def test_dialogs(pbx, new_phone, host):
 
 def process_streams(phone, active):
     deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        start = phone.send("devices")
-        result = phone.wait(r"som PJ ativo: (sim|não)", start)[1]
-        dump = subprocess.run([sys.executable, ROOT / "scripts/pipewire-pid.py", str(phone.process.pid)],
-                              capture_output=True, check=True, timeout=7, text=True)
-        snapshot = json.loads(dump.stdout)
-        nodes = snapshot["nos"]
-        links = snapshot["ligacoes"]
-        classes = {node["classe"] for node in nodes}
-        if active and result == "sim" and {"Stream/Output/Audio", "Stream/Input/Audio"} <= classes and links:
-            return len(nodes), len(links)
-        if not active and result == "não" and not nodes and not links:
-            return 0, 0
-        time.sleep(0.15)
-    raise RuntimeError(f"Estado do som PJ ou fluxos PipeWire inesperados (ativo={active}).")
+    reason = "a CLI não comunicou o estado do som PJ"
+
+    def time_left():
+        if phone.closed or phone.process.poll() is not None:
+            raise RuntimeError("A CLI terminou durante a observação do áudio.")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"Observação de áudio excedeu 5 s (ativo={active}): {reason}.")
+        return remaining
+
+    while True:
+        time_left()
+        try:
+            start = phone.send("devices")
+            result = phone.wait(r"som PJ ativo: (sim|não)", start, timeout=time_left())[1]
+        except (BrokenPipeError, RuntimeError):
+            if phone.leak:
+                raise RuntimeError("Credencial ou cabeçalho de autenticação visível.") from None
+            reason = "a CLI não comunicou o estado do som PJ"
+            time_left()
+            raise RuntimeError("Não foi possível consultar o estado do som PJ.") from None
+        try:
+            _, nodes, links = read_snapshot(phone.process.pid, timeout=time_left())
+        except SnapshotUnavailable as exc:
+            reason = str(exc)
+        else:
+            time_left()
+            classes = {node["classe"] for node in nodes}
+            if active and result == "sim" and {"Stream/Output/Audio", "Stream/Input/Audio"} <= classes and links:
+                return len(nodes), len(links)
+            if not active and result == "não" and not nodes and not links:
+                return 0, 0
+            reason = f"som PJ={result}, {len(nodes)} nós e {len(links)} ligações"
+        with phone.cv:
+            phone.cv.wait_for(lambda: phone.closed, timeout=min(0.15, time_left()))
 
 
 def test_cycles(pbx, new_phone, host, virtual):
