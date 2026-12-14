@@ -4,6 +4,8 @@
 
 ## Estado por marco
 
+Em 14 de dezembro, a preparação da CI foi repetida numa cópia limpa em KDE neon, com PJPROJECT obtido da tag oficial e compilado de raiz. Passaram os 13 testes do núcleo antes da obtenção de PJ, rustfmt, Clippy, os 20 testes Rust do workspace, os dois optativos, os dois CTest, `doctor` e `self-test` com zero dispositivos ALSA. As fontes selecionadas de PJ e Resample permitiram reconstruir a CLI offline. O laboratório em loopback também passou em KDE neon com as versões Ubuntu de PipeWire 1.0.5 e WirePlumber 0.4.17, incluindo dez ciclos duplex e zero deteções do marcador antes do atendimento. A primeira execução nos runners do GitHub continua pendente. [CI, artefactos e reprodução](ci.md)
+
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
 | P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **pendente**. Scripts e perfil WMME preparados. |

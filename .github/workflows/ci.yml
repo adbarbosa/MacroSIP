@@ -1,0 +1,215 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: MacroSIP CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macrosip-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: PR / Comparar árvores e verificar o push
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reused: ${{ steps.compare.outputs.reused }}
+    steps:
+      - id: compare
+        name: Consultar árvores Git e resultados da mesma revisão
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          fallback() {
+            echo "$1 Executar os dois builds no PR." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          head_tree=$(gh api "$api/git/commits/$HEAD_SHA" --jq .tree.sha) || fallback 'Cabeça inacessível.'
+          merge_tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha) || fallback 'Merge de teste inacessível.'
+          [[ "$head_tree" =~ ^[0-9a-f]{40}$ && "$head_tree" == "$merge_tree" ]] || fallback 'As árvores diferem.'
+
+          # Um push e a atualização do PR podem chegar ao mesmo tempo.
+          for attempt in {1..16}; do
+            runs=$(gh api --method GET "$api/actions/workflows/ci.yml/runs" -f event=push \
+              -f head_sha="$HEAD_SHA" -f branch="$HEAD_BRANCH" -F per_page=1) || fallback 'API de runs indisponível.'
+            run=$(jq -r '.workflow_runs[0].id // empty' <<< "$runs")
+            if [[ -n "$run" ]]; then
+              jobs=$(gh api "$api/actions/runs/$run/jobs?filter=latest&per_page=100") || fallback 'Jobs inacessíveis.'
+              if jq -e 'def passed($os):
+                  any(.jobs[]; .name == ("push / " + $os + " x64") and .conclusion == "success"
+                    and any(.steps[]; .name == ("Verificar " + $os) and .conclusion == "success")
+                    and any(.steps[]; .name == "Montar e testar os pacotes" and .conclusion == "success"));
+                  passed("Linux") and passed("Windows")' <<< "$jobs" > /dev/null; then
+                echo "reused=true" >> "$GITHUB_OUTPUT"
+                echo "Árvore \`$head_tree\` e ambos os jobs de \`$HEAD_SHA\` confirmados no [push]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              [[ $(jq -r '.workflow_runs[0].status' <<< "$runs") != completed ]] || break
+            fi
+            if (( attempt < 16 )); then sleep 30; fi
+          done
+          fallback 'Faltam dois resultados positivos do push.'
+
+  build:
+    name: ${{ github.event_name }} / ${{ matrix.platform }} x64
+    needs: proof
+    if: >-
+      !cancelled() && (needs.proof.result != 'success' || needs.proof.outputs.reused != 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux
+            runner: ubuntu-24.04
+            host: x86_64-unknown-linux-gnu
+            package: linux
+            extension: tar.gz
+          - platform: Windows
+            runner: windows-2022
+            host: x86_64-pc-windows-msvc
+            package: windows
+            extension: zip
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: stable-${{ matrix.host }}
+      DISTRIBUTE: >-
+        ${{ github.repository == 'adbarbosa/MacroSIP' &&
+        ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/github-actions')) ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verificar Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git python3 cmake libasound2-dev
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c rustfmt -c clippy
+          uname -smr
+          cat /etc/os-release
+          cc --version
+          c++ --version
+          rustc -vV
+          cargo -V
+          git --version
+          cmake --version
+          python3 --version
+          cargo fmt --all -- --check
+          cargo test --locked -p macrosip-core
+          bash scripts/fetch-linux.sh
+          bash scripts/build-linux.sh
+          # A inicialização tem de funcionar mesmo sem dispositivos ALSA.
+          ALSA_CONFIG_PATH=/dev/null python3 scripts/ci/test-native.py
+      - name: Verificar Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          . ./scripts/ci/msvc.ps1
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal -c rustfmt -c clippy
+          rustc -vV
+          cargo -V
+          git --version
+          cmake --version
+          python --version
+          cargo fmt --all -- --check
+          cargo test --locked -p macrosip-core
+          ./scripts/fetch-windows.ps1
+          ./scripts/build-windows.ps1
+          python scripts/ci/test-native.py
+      - name: Montar e testar os pacotes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($IsWindows) {
+            . ./scripts/ci/msvc.ps1
+            python scripts/ci/package.py
+          } else {
+            python3 scripts/ci/package.py
+          }
+      - name: Disponibilizar primeiro as fontes correspondentes
+        if: env.DISTRIBUTE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: .build/packages/macrosip-sources-${{ matrix.package }}-x86_64-${{ github.sha }}.tar.gz
+          include-hidden-files: true
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - name: Disponibilizar o binário experimental
+        if: env.DISTRIBUTE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: .build/packages/macrosip-${{ matrix.package }}-x86_64-${{ github.sha }}.${{ matrix.extension }}
+          include-hidden-files: true
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  pr:
+    name: PR / Resultado Linux e Windows
+    needs: [proof, build]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Exigir os dois resultados
+        shell: bash
+        env:
+          PROOF: ${{ needs.proof.result }}
+          REUSED: ${{ needs.proof.outputs.reused }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          [[ "$BUILD" == success || ( "$BUILD" == skipped && "$PROOF" == success && "$REUSED" == true ) ]]
+
+  lab:
+    name: Laboratório Linux / sinalização e áudio sintético
+    needs: build
+    if: >-
+      !cancelled() && needs.build.result == 'success' && github.repository == 'adbarbosa/MacroSIP' &&
+      ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/github-actions')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macrosip-linux-x86_64-${{ github.sha }}.tar.gz
+          path: ${{ runner.temp }}/download
+          skip-decompress: true
+      - name: Exercitar o pacote Linux em loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo systemctl mask asterisk.service
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends asterisk dbus-daemon pipewire pipewire-bin pipewire-alsa libspa-0.2-modules wireplumber
+          mkdir "$RUNNER_TEMP/lab-cli"
+          tar -xzf "$RUNNER_TEMP/download/macrosip-linux-x86_64-$GITHUB_SHA.tar.gz" -C "$RUNNER_TEMP/lab-cli"
+          bash scripts/ci/lab-linux.sh "$RUNNER_TEMP/lab-cli/macrosip-cli"

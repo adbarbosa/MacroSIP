@@ -4,6 +4,12 @@ Softphone experimental de terminal para uma conta e uma chamada de voz em labora
 
 Em KDE neon x86_64, duas CLI registaram-se em Asterisk e completaram dez chamadas alternadas sem reiniciar. O ensaio com um par RTP em Linux confirmou que o tom do microfone sintético só chega após o atendimento. A validação física entre KDE neon e Windows e a execução nativa MSVC estão pendentes. [Matriz de resultados P1–P6](docs/poc/resultados.md)
 
+## Binários experimentais
+
+Quando houver uma execução publicada, abra **Actions → MacroSIP CI**, selecione o push pelo commit e procure **Artifacts** no resumo. Descarregue o `.tar.gz` de Linux ou o `.zip` de Windows e o pacote `macrosip-sources` da mesma plataforma e revisão. Compare as somas SHA-256 com o resumo e extraia os ficheiros para uma pasta vazia.
+
+Mantenha a CLI ao lado da biblioteca e execute `./macrosip-cli doctor` ou `.\macrosip-cli.exe doctor`. O ficheiro `PACKAGE.md` acompanha ambos os pacotes. A primeira execução no GitHub está pendente. [Cobertura, artefactos e custos da CI](docs/poc/ci.md)
+
 ## Experimentar
 
 Nesta cópia Linux já compilada, executar `./target/release/macrosip-cli` a partir da raiz. Para reconstruir só a aplicação com o prefixo de PJ já verificado, executar `bash scripts/build-linux.sh --use-prefix .build/pj-install`.

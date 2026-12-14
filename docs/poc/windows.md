@@ -4,6 +4,8 @@ O alvo é Windows 10 ou 11 x64 com o SDK de Windows, MSVC v143 e a carga de trab
 
 ## Compilação e primeiro arranque
 
+O job Windows usa uma Developer PowerShell x64 inicializada em cada passo que precisa de MSVC. A matriz exercita o diagnóstico sem microfone e verifica o arranque do pacote extraído com as dependências de sistema. A primeira execução no runner Windows permanece pendente. [Integração contínua e pacotes](ci.md)
+
 Numa cópia limpa, a partir da raiz, executar a sequência seguinte. O primeiro script obtém a dependência pública e valida a origem, a tag 2.18 e o commit. O segundo compila PJ com o perfil comum, WMME, G.711 e o gerador do Visual Studio 2022 para x64. Cargo liga a CLI ao adaptador e coloca a DLL junto do executável.
 
 ```powershell

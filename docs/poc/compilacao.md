@@ -4,7 +4,7 @@ Executar os comandos na raiz de uma cópia local do MacroSIP. O produto depende 
 
 ## Bash em Linux x86_64
 
-Em KDE neon/Ubuntu, preparar `build-essential`, Git, Python 3, CMake ≥ 3.28 e os cabeçalhos de `libasound2-dev`. Para o percurso de áudio e observação são necessários ALSA, o plugin ALSA de PipeWire e uma sessão PipeWire/WirePlumber. O laboratório sintético usa WirePlumber 0.5, `pw-dump` e o gerador SPA de teste. Confirmar que Rust stable está instalado com rustfmt e Clippy.
+Em KDE neon/Ubuntu, preparar `build-essential`, Git, Python 3, CMake ≥ 3.28 e os cabeçalhos de `libasound2-dev`. Para o percurso de áudio e observação são necessários ALSA, o plugin ALSA de PipeWire e uma sessão PipeWire/WirePlumber. O laboratório sintético usa WirePlumber 0.4 ou 0.5, `pw-dump` e o gerador SPA de teste. Confirmar que Rust stable está instalado com rustfmt e Clippy. O procedimento automatizado e a montagem dos pacotes constam do [guia de CI](ci.md).
 
 ```bash
 rustc -vV

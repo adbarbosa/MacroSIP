@@ -122,10 +122,7 @@ class Peer:
 
     def step(self):
         if self.proc.poll() is not None:
-            while not self.lines.empty():
-                self.events.append(self.lines.get_nowait())
-            reasons = [v for v in self.events if v.startswith(('MacroSIP:', 'Erro:'))]
-            raise RuntimeError(f'CLI terminou com {self.proc.returncode}: {reasons[-2:]}')
+            raise RuntimeError(f'CLI terminou com {self.proc.returncode} na fase {self.stage}.')
         ready, _, _ = select.select([self.sip, self.rtp], [], [], .01)
         for fd in ready:
             if fd is self.sip:
@@ -150,8 +147,10 @@ class Peer:
         deadline = time.monotonic() + seconds
         while not test():
             if time.monotonic() > deadline:
-                # The CLI is the only printed source. No SIP headers or stdin here.
-                raise RuntimeError(what + ' | ' + ' | '.join(self.events[-12:]))
+                # Report measured counts, even if a regression printed a secret to stdout.
+                raise RuntimeError(f'Expirou a espera por {what} na fase {self.stage}, '
+                                   f'RTP={self.stats[self.stage, "rtp"]}, '
+                                   f'tom={self.stats[self.stage, "tom"]}.')
             self.step()
 
     def event(self, pattern):
