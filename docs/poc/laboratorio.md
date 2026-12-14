@@ -66,7 +66,7 @@ Durante a conversa devem existir nós e ligações de captura e reprodução des
 
 ## Ensaios automáticos em Linux
 
-Nos dez ciclos de áudio virtual, cada observação dispõe de cinco segundos para confirmar o estado de PJ e obter uma leitura válida do grafo PipeWire da CLI. Uma leitura indisponível pode ser repetida enquanto a CLI estiver viva. Durante a chamada, o ensaio exige nós de captura e reprodução e ligações ao processo. Depois de desligar, exige PJ inativo, zero nós e zero ligações. A saída da CLI ou o fim do prazo sem confirmação faz falhar o ensaio.
+Nos dez ciclos de áudio virtual, cada observação dispõe de cinco segundos para confirmar o grafo PipeWire e o estado de PJ. Durante a chamada, o ensaio aguarda pelos nós de captura e reprodução e pelas ligações ao processo. Depois de desligar, aguarda por zero nós e zero ligações. Quando o grafo apresenta o estado esperado, envia `devices` à CLI para confirmar o estado de PJ dentro do tempo restante. Uma leitura indisponível pode ser repetida enquanto a CLI estiver viva. A saída da CLI ou o fim do prazo sem confirmação faz falhar o ensaio.
 
 Para testar o tratamento destas leituras com um relógio e grafos simulados, execute `python3 -m unittest discover -s lab -p 'test_pipewire.py'`. A CI Linux executa estes testes em cada build.
 

@@ -24,9 +24,16 @@ class ObservacaoAudio(unittest.TestCase):
         self.now += seconds
 
     def test_amostra_indisponivel_seguida_de_grafo_valido(self):
-        self.probe.side_effect = [pipewire_graph.SnapshotUnavailable("sem amostra"), (1, [], [])]
+        self.probe.side_effect = [pipewire_graph.SnapshotUnavailable("sem amostra"),
+                                  (1, [{"classe": "Stream/Input/Audio"}], [{}]), (1, [], [])]
+        def confirm(command):
+            self.assertEqual(self.probe.call_count, 3)
+            return 0
+
+        self.phone.send.side_effect = confirm
         self.assertEqual(test_calls.process_streams(self.phone, False), (0, 0))
-        self.assertEqual(self.probe.call_count, 2)
+        self.assertEqual(self.probe.call_count, 3)
+        self.phone.send.assert_called_once_with("devices")
 
     def test_sem_amostra_ate_ao_prazo(self):
         self.probe.side_effect = pipewire_graph.SnapshotUnavailable("sem amostra")
@@ -34,6 +41,7 @@ class ObservacaoAudio(unittest.TestCase):
             test_calls.process_streams(self.phone, False)
         self.assertEqual(self.now, 5)
         self.assertGreater(self.probe.call_count, 1)
+        self.phone.send.assert_not_called()
 
     def test_criterios_da_cli_e_do_grafo(self):
         streams = [{"classe": "Stream/Output/Audio"}, {"classe": "Stream/Input/Audio"}]
@@ -46,7 +54,7 @@ class ObservacaoAudio(unittest.TestCase):
                 self.now = 0
                 self.phone.wait.return_value = (None, pj)
                 self.probe.return_value = (1, nodes, links)
-                with self.assertRaisesRegex(RuntimeError, "excedeu 5 s.*som PJ="):
+                with self.assertRaisesRegex(RuntimeError, "excedeu 5 s.*nós e .* ligações"):
                     test_calls.process_streams(self.phone, active)
         self.phone.wait.return_value = (None, "sim")
         self.probe.return_value = (1, streams, [{}])
@@ -62,21 +70,42 @@ class ObservacaoAudio(unittest.TestCase):
         self.phone.cv.wait_for.assert_not_called()
 
     def test_resposta_e_sonda_partilham_o_prazo(self):
-        def late_reply(pattern, mark, timeout):
-            self.assertEqual(timeout, 5)
-            self.advance(4.75)
-            return None, "não"
-
         def late_snapshot(pid, timeout):
-            self.assertEqual(timeout, 0.25)
+            self.assertEqual(timeout, 5)
             self.advance(timeout)
             return 1, [], []
 
-        self.phone.wait.side_effect = late_reply
         self.probe.side_effect = late_snapshot
-        with self.assertRaisesRegex(RuntimeError, "excedeu 5 s"):
+        with self.assertRaisesRegex(RuntimeError, "excedeu 5 s.*recolha do grafo PipeWire.*0 nós"):
             test_calls.process_streams(self.phone, False)
+        self.phone.send.assert_not_called()
         self.assertEqual(self.now, 5)
+
+        def slow_snapshot(pid, timeout):
+            self.assertEqual(timeout, 5)
+            self.advance(4.75)
+            return 1, [], []
+
+        def late_reply(pattern, mark, timeout):
+            self.assertEqual(timeout, 0.25)
+            self.advance(timeout)
+            return None, "não"
+
+        self.probe.side_effect = slow_snapshot
+        self.phone.wait.side_effect = late_reply
+        with self.assertRaisesRegex(RuntimeError, "excedeu 5 s.*consulta do estado do som PJ.*som PJ=não"):
+            test_calls.process_streams(self.phone, False)
+
+        # A espera pode devolver linhas da CLI na exceção. O relatório deve expor só a etapa.
+        def no_reply(pattern, mark, timeout):
+            self.advance(timeout)
+            raise RuntimeError("private reply")
+
+        self.phone.wait.side_effect = no_reply
+        with self.assertRaisesRegex(RuntimeError, "excedeu 5 s.*consulta do estado do som PJ") as failure:
+            test_calls.process_streams(self.phone, False)
+        self.assertNotIn("private", str(failure.exception))
+        self.assertTrue(failure.exception.__suppress_context__)
 
     def test_amostra_valida_com_dois_segundos(self):
         def delayed_snapshot(pid, timeout):

@@ -349,41 +349,53 @@ def test_dialogs(pbx, new_phone, host):
 
 def process_streams(phone, active):
     deadline = time.monotonic() + 5
-    reason = "a CLI não comunicou o estado do som PJ"
+    operation = "recolha do grafo PipeWire"
+    last_observation = None
 
     def time_left():
         if phone.closed or phone.process.poll() is not None:
-            raise RuntimeError("A CLI terminou durante a observação do áudio.")
+            raise RuntimeError("A CLI terminou durante a observação do áudio.") from None
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise RuntimeError(f"Observação de áudio excedeu 5 s (ativo={active}): {reason}.")
+            detail = f" Última observação: {last_observation}." if last_observation else ""
+            raise RuntimeError(f"Observação de áudio excedeu 5 s (ativo={active}) "
+                               f"durante a {operation}.{detail}") from None
         return remaining
 
     while True:
-        time_left()
+        remaining = time_left()
+        operation = "recolha do grafo PipeWire"
         try:
-            start = phone.send("devices")
-            result = phone.wait(r"som PJ ativo: (sim|não)", start, timeout=time_left())[1]
-        except (BrokenPipeError, RuntimeError):
-            if phone.leak:
-                raise RuntimeError("Credencial ou cabeçalho de autenticação visível.") from None
-            reason = "a CLI não comunicou o estado do som PJ"
-            time_left()
-            raise RuntimeError("Não foi possível consultar o estado do som PJ.") from None
-        try:
-            _, nodes, links = read_snapshot(phone.process.pid, timeout=time_left())
+            _, nodes, links = read_snapshot(phone.process.pid, timeout=remaining)
         except SnapshotUnavailable as exc:
-            reason = str(exc)
+            last_observation = str(exc)
         else:
+            last_observation = f"{len(nodes)} nós e {len(links)} ligações"
             time_left()
             classes = {node["classe"] for node in nodes}
-            if active and result == "sim" and {"Stream/Output/Audio", "Stream/Input/Audio"} <= classes and links:
-                return len(nodes), len(links)
-            if not active and result == "não" and not nodes and not links:
-                return 0, 0
-            reason = f"som PJ={result}, {len(nodes)} nós e {len(links)} ligações"
+            if active:
+                graph_matches = {"Stream/Output/Audio", "Stream/Input/Audio"} <= classes and bool(links)
+            else:
+                graph_matches = not nodes and not links
+            if graph_matches:
+                operation = "consulta do estado do som PJ"
+                try:
+                    start = phone.send("devices")
+                    result = phone.wait(r"som PJ ativo: (sim|não)", start, timeout=time_left())[1]
+                except (OSError, RuntimeError, ValueError):
+                    # A exceção da CLI pode conter linhas do processo.
+                    if phone.leak:
+                        raise RuntimeError("Credencial ou cabeçalho de autenticação visível.") from None
+                    time_left()
+                    raise RuntimeError("Não foi possível consultar o estado do som PJ.") from None
+                last_observation += f", som PJ={result}"
+                time_left()
+                if result == ("sim" if active else "não"):
+                    return len(nodes), len(links)
+        remaining = time_left()
+        operation = "espera pela próxima amostra"
         with phone.cv:
-            phone.cv.wait_for(lambda: phone.closed, timeout=min(0.15, time_left()))
+            phone.cv.wait_for(lambda: phone.closed, timeout=min(0.15, remaining))
 
 
 def test_cycles(pbx, new_phone, host, virtual):

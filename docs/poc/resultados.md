@@ -12,6 +12,8 @@ No primeiro push da CI integrada em `main` (`95ea99d`), a sonda PipeWire termino
 
 Em KDE neon, o ensaio com a sonda corrigida usou o binário Linux publicado por esse push, Asterisk local e áudio sintético em PipeWire privado. Para reproduzir a condição intermitente, o primeiro `pw-dump` do ensaio de ciclos devolveu código 1. As recolhas seguintes usaram o executável do sistema. As duas CLI completaram dez chamadas, com vinte observações de áudio ativo e vinte confirmações da libertação de todos os nós e ligações.
 
+Um ensaio local também identificou uma espera distinta durante o fecho do áudio. Seis leituras consecutivas ainda mostravam dois nós e três ligações. A CLI respondeu às primeiras seis consultas `devices`, mas não respondeu à sétima nos 3,8 segundos que restavam. O observador passou a aguardar pelo estado esperado no grafo antes de consultar a CLI. O diagnóstico de prazo esgotado identifica a operação em curso e a última observação.
+
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
 | P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **passou no runner**. Release MSVC com WMME, diagnóstico sem conta e ciclo de vida nativo. |
