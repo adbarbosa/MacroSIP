@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "macrosip-pjsip-sys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+links = "macrosip_native"
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"

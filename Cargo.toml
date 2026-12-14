@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[workspace]
+members = ["crates/macrosip-core", "crates/macrosip-pjsip-sys", "crates/macrosip-pjsip", "crates/macrosip-cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+macrosip-core = { path = "crates/macrosip-core" }
+macrosip-pjsip = { path = "crates/macrosip-pjsip" }
+macrosip-pjsip-sys = { path = "crates/macrosip-pjsip-sys" }

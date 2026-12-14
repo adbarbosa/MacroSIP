@@ -1,0 +1,39 @@
+# Referência externa usada na análise
+/MicroSIP-src/
+
+# Rust, PJPROJECT e produtos de compilação locais
+/target/
+/.build/
+/CMakeCache.txt
+/CMakeFiles/
+/.cargo-home/
+
+# Configuração e segredos locais
+/lab/.local/
+/lab/.run/
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local.env
+*.secret
+*.secrets
+*.key
+*.p12
+*.pfx
+
+# Diagnósticos e capturas do laboratório
+*.log
+*.pcap
+*.pcapng
+*.etl
+*.dmp
+__pycache__/
+*.py[cod]
+
+# Ficheiros temporários do sistema e do editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
