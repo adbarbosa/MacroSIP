@@ -43,7 +43,7 @@ Um prefixo já produzido por estes scripts permite começar diretamente no `expo
 
 ## PowerShell em Windows x64
 
-Na **Developer PowerShell x64** de Visual Studio 2022 ou Build Tools 2022, instalar a carga de trabalho C++, MSVC v143 e o Windows SDK. Usar Rust stable com host `x86_64-pc-windows-msvc`, Python 3 (`python`), Git e CMake ≥ 3.28 no PATH. Este é o procedimento preparado para o alvo Windows. A sua execução nativa permanece pendente.
+Na **Developer PowerShell x64** de Visual Studio 2022 ou Build Tools 2022, instalar a carga de trabalho C++, MSVC v143 e o Windows SDK. Usar Rust stable com host `x86_64-pc-windows-msvc`, Python 3 (`python`), Git e CMake ≥ 3.28 no PATH. O runner Windows Server 2022 executou este procedimento com Visual Studio 17.14.45, ferramentas MSVC 14.44.35207 e SDK 10.0.26100.0. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263)
 
 ```powershell
 cl.exe
@@ -70,6 +70,8 @@ $env:MACROSIP_PJ_PREFIX = 'D:\deps\pj-install'
 Conservar `macrosip_native.dll` junto do executável. Fechar as instâncias da CLI antes de substituir a DLL. A vista de dispositivos e a sonda de sessões Core Audio estão descritas no [guião Windows](windows.md).
 
 ## Perfil, versões e diagnóstico
+
+As versões da tabela correspondem à prova local em KDE neon. Nos runners x64 do GitHub, Rust e Cargo 1.100.1 compilaram o produto com GCC 13.3 em Ubuntu 24.04.5 e com MSVC v143 em Windows Server 2022. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263)
 
 | Elemento | Configuração ou versão verificada |
 |---|---|
@@ -108,7 +110,9 @@ Cada teste optativo precisa do motor nativo, de UDP local e de um backend que se
 ```text
 cmake -S crates/macrosip-pjsip-sys/native/tests -B .build/audio-tests "-DCMAKE_PREFIX_PATH=$PWD/.build/pj-install"
 cmake --build .build/audio-tests --config Release
-ctest --test-dir .build/audio-tests -C Release --output-on-failure
+ctest --test-dir .build/audio-tests -C Release --output-on-failure --no-tests=error
 ```
+
+Em Developer PowerShell, acrescentar `-G "Visual Studio 17 2022" -A x64` à configuração CMake. O script `scripts/ci/test-native.py` reproduz os testes nativos, incluindo a verificação de que ambos os testes optativos foram encontrados e executados.
 
 Os ensaios de chamadas precisam de uma central local. O de privacidade usa um par RTP controlado e um servidor PipeWire próprio. Os resultados da execução e a validação de hardware são registados por sistema operativo. [Laboratório](laboratorio.md) · [Resultados](resultados.md)

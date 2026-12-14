@@ -90,6 +90,7 @@ jobs:
     timeout-minutes: 30
     env:
       RUSTUP_TOOLCHAIN: stable-${{ matrix.host }}
+      PYTHONIOENCODING: utf-8
       DISTRIBUTE: >-
         ${{ github.repository == 'adbarbosa/MacroSIP' &&
         ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/github-actions')) ||

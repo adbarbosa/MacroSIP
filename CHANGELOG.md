@@ -2,7 +2,7 @@
 
 ## Em desenvolvimento
 
-- CI de Linux e Windows x64 preparada com builds limpos, testes nativos, validação do pacote extraído e fontes para recompilar offline. O laboratório em loopback aceita também WirePlumber 0.4 do Ubuntu 24.04 e pode exercitar o binário descarregado. [CI e reprodução](docs/poc/ci.md)
+- A CI compilou a CLI e executou `doctor`, `self-test`, 20 testes Rust do workspace, dois testes nativos optativos e dois CTest em Ubuntu 24.04 e Windows Server 2022 x64. Cada build monta um pacote experimental e as fontes correspondentes. O laboratório em loopback aceita também WirePlumber 0.4 do Ubuntu 24.04 e pode exercitar o binário descarregado. [CI e reprodução](docs/poc/ci.md)
 
 - Instalação do adaptador a partir das mensagens JSON de Cargo, compatível com a alteração do layout interno de compilação em Cargo 1.100.
 - Primeira CLI experimental MacroSIP para uma conta de sessão e uma chamada de voz em laboratório. Inclui diagnóstico sem conta, autenticação Digest, atendimento explícito, rejeição, cancelamento e remarcação.
