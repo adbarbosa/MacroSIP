@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Verifica o eco e o fecho da CLI num pseudoterminal Linux, sem registo SIP."""
+import argparse
 import os
 from pathlib import Path
 import pty
@@ -22,12 +23,15 @@ def wait_text(fd, expected, transcript):
         transcript.extend(os.read(fd, 4096))
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cli', type=Path, default=ROOT / 'target/release/macrosip-cli')
+    args = parser.parse_args()
     transcript = bytearray()
     secret = secrets.token_urlsafe(27).encode()
     master, slave = pty.openpty()
     try:
         initial = termios.tcgetattr(slave)
-        with subprocess.Popen([str(ROOT/'target/release/macrosip-cli')], stdin=slave, stdout=slave,
+        with subprocess.Popen([args.cli.resolve()], stdin=slave, stdout=slave,
                               stderr=slave) as proc:
             try:
                 wait_text(master, b'PID=', transcript)

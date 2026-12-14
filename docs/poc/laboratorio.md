@@ -66,7 +66,7 @@ Durante a conversa devem existir nós e ligações de captura e reprodução des
 
 ## Ensaios automáticos em Linux
 
-A partir da raiz, com a CLI de release e a instalação de Asterisk disponíveis, executar os seguintes comandos. Os comandos com dispositivos virtuais usam PipeWire, o plugin ALSA de PipeWire e WirePlumber 0.5 com uma instância privada, uma fonte sintética de 440 Hz e uma saída virtual.
+A partir da raiz, com a CLI de release e a instalação de Asterisk disponíveis, executar os seguintes comandos. Os comandos com dispositivos virtuais usam PipeWire, o plugin ALSA de PipeWire e WirePlumber 0.4 ou 0.5 com uma instância privada, uma fonte sintética de 440 Hz e uma saída virtual. Para ensaiar o binário de um pacote extraído, executar `bash scripts/ci/lab-linux.sh /caminho/para/macrosip-cli` com `dbus-run-session` disponível.
 
 ```bash
 python3 lab/test_calls.py

@@ -2,7 +2,13 @@
 
 Softphone experimental de terminal para uma conta e uma chamada de voz em laboratório privado. Usa Rust e PJPROJECT 2.18 para registar uma extensão, fazer e receber chamadas, falar por G.711 e voltar a ligar no mesmo processo.
 
-Em KDE neon x86_64, duas CLI registaram-se em Asterisk e completaram dez chamadas alternadas sem reiniciar. O ensaio com um par RTP em Linux confirmou que o tom do microfone sintético só chega após o atendimento. A validação física entre KDE neon e Windows e a execução nativa MSVC estão pendentes. [Matriz de resultados P1–P6](docs/poc/resultados.md)
+Em KDE neon x86_64, duas CLI registaram-se em Asterisk e completaram dez chamadas alternadas sem reiniciar. O ensaio com um par RTP em Linux confirmou que o tom do microfone sintético só chega após o atendimento. A CI compilou a CLI e passou os testes Rust, C e de ciclo de vida em Ubuntu 24.04 e Windows Server 2022 x64. Falta a prova auditiva entre duas pessoas em KDE neon e Windows. [Matriz de resultados P1–P6](docs/poc/resultados.md)
+
+## Binários experimentais
+
+Abra **Actions → MacroSIP CI**, selecione o push pelo commit e procure **Artifacts** no resumo. Descarregue o `.tar.gz` de Linux ou o `.zip` de Windows e o pacote `macrosip-sources` da mesma plataforma e revisão. Compare as somas SHA-256 com o resumo e extraia os ficheiros para uma pasta vazia.
+
+Mantenha a CLI ao lado da biblioteca e execute `./macrosip-cli doctor` ou `.\macrosip-cli.exe doctor`. O ficheiro `PACKAGE.md` acompanha ambos os pacotes. [Cobertura, artefactos e custos da CI](docs/poc/ci.md)
 
 ## Experimentar
 

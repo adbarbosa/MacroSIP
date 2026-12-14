@@ -1,10 +1,10 @@
 # Compilar a CLI experimental
 
-Executar os comandos na raiz de uma cópia local do MacroSIP. O produto depende de Rust stable, de um compilador nativo x64, de Git, de Python 3 e de CMake 3.28 ou posterior. O build de PJ produz arquivos estáticos e exporta o pacote CMake `Pj`. Cargo compila um adaptador partilhado ligado a `Pj::pjsua-lib` e coloca-o junto da CLI. Os testes do núcleo podem ser executados antes de obter PJPROJECT. [Integração oficial com CMake](https://docs.pjsip.org/en/2.18/get-started/cmake/using.html)
+Executar os comandos na raiz de uma cópia local do MacroSIP. O produto depende de Rust stable, de um compilador nativo x64, de Git, de Python 3 e de CMake 3.28 ou posterior. O build de PJ produz arquivos estáticos e exporta o pacote CMake `Pj`. Cargo e CMake compilam o adaptador partilhado ligado a `Pj::pjsua-lib`. O script de build instala-o junto da CLI. Os testes do núcleo podem ser executados antes de obter PJPROJECT. [Integração oficial com CMake](https://docs.pjsip.org/en/2.18/get-started/cmake/using.html)
 
 ## Bash em Linux x86_64
 
-Em KDE neon/Ubuntu, preparar `build-essential`, Git, Python 3, CMake ≥ 3.28 e os cabeçalhos de `libasound2-dev`. Para o percurso de áudio e observação são necessários ALSA, o plugin ALSA de PipeWire e uma sessão PipeWire/WirePlumber. O laboratório sintético usa WirePlumber 0.5, `pw-dump` e o gerador SPA de teste. Confirmar que Rust stable está instalado com rustfmt e Clippy.
+Em KDE neon/Ubuntu, preparar `build-essential`, Git, Python 3, CMake ≥ 3.28 e os cabeçalhos de `libasound2-dev`. Para o percurso de áudio e observação são necessários ALSA, o plugin ALSA de PipeWire e uma sessão PipeWire/WirePlumber. O laboratório sintético usa WirePlumber 0.4 ou 0.5, `pw-dump` e o gerador SPA de teste. Confirmar que Rust stable está instalado com rustfmt e Clippy. O procedimento automatizado e a montagem dos pacotes constam do [guia de CI](ci.md).
 
 ```bash
 rustc -vV
@@ -22,7 +22,7 @@ bash scripts/build-linux.sh
 
 A obtenção é explícita. O primeiro script faz o clone caso a pasta ainda não exista ou verifica um checkout existente. Valida o URL oficial, o HEAD e o destino da tag anotada `2.18` em `bd4a7189d83d94237b6f42f3b8274664dbe6ff94`, bem como o estado da árvore. A verificação compara origem e revisão. O procedimento não verifica uma assinatura de mantenedor. [Release oficial](https://github.com/pjsip/pjproject/releases/tag/2.18) · [Verificação de revisão](../../cmake/pj_revision.py)
 
-O build executa `python3 cmake/build-pj.py`, que configura CMake com `--fresh -C cmake/pj-profile.cmake`, exige ALSA, compila em Release e instala em `.build/pj-install`. Segue-se `cargo build --locked --release -p macrosip-cli`. Os diretórios predefinidos da fonte e da compilação são `.build/pjproject` e `.build/pj-build`. As variáveis CMake resolvidas podem ser consultadas com `cmake -LAH -N .build/pj-build`.
+O build executa `python3 cmake/build-pj.py`, que configura CMake com `--fresh -C cmake/pj-profile.cmake`, exige ALSA, compila em Release e instala em `.build/pj-install`. Segue-se `python3 scripts/build-cli.py`, que chama Cargo em Release com `--locked` e instala o adaptador junto do executável pelos caminhos emitidos na saída JSON de Cargo. Os diretórios predefinidos da fonte e da compilação são `.build/pjproject` e `.build/pj-build`. As variáveis CMake resolvidas podem ser consultadas com `cmake -LAH -N .build/pj-build`.
 
 Se os ficheiros de desenvolvimento ALSA estiverem num prefixo local, definir `MACROSIP_ALSA_PREFIX` com o diretório que contém `include/` e `lib/` antes de invocar o build. Nesta máquina o cabeçalho e a ligação de desenvolvimento do pacote oficial 1.2.11-1ubuntu0.6 foram extraídos no workspace. A biblioteca partilhada efetiva foi a da distribuição. Com esse prefixo, o comando de compilação é:
 
@@ -43,7 +43,7 @@ Um prefixo já produzido por estes scripts permite começar diretamente no `expo
 
 ## PowerShell em Windows x64
 
-Na **Developer PowerShell x64** de Visual Studio 2022 ou Build Tools 2022, instalar a carga de trabalho C++, MSVC v143 e o Windows SDK. Usar Rust stable com host `x86_64-pc-windows-msvc`, Python 3 (`python`), Git e CMake ≥ 3.28 no PATH. Este é o procedimento preparado para o alvo Windows. A sua execução nativa permanece pendente.
+Na **Developer PowerShell x64** de Visual Studio 2022 ou Build Tools 2022, instalar a carga de trabalho C++, MSVC v143 e o Windows SDK. Usar Rust stable com host `x86_64-pc-windows-msvc`, Python 3 (`python`), Git e CMake ≥ 3.28 no PATH. O runner Windows Server 2022 executou este procedimento com Visual Studio 17.14.45, ferramentas MSVC 14.44.35207 e SDK 10.0.26100.0. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263)
 
 ```powershell
 cl.exe
@@ -70,6 +70,8 @@ $env:MACROSIP_PJ_PREFIX = 'D:\deps\pj-install'
 Conservar `macrosip_native.dll` junto do executável. Fechar as instâncias da CLI antes de substituir a DLL. A vista de dispositivos e a sonda de sessões Core Audio estão descritas no [guião Windows](windows.md).
 
 ## Perfil, versões e diagnóstico
+
+As versões da tabela correspondem à prova local em KDE neon. Nos runners x64 do GitHub, Rust e Cargo 1.100.1 compilaram o produto com GCC 13.3 em Ubuntu 24.04.5 e com MSVC v143 em Windows Server 2022. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263)
 
 | Elemento | Configuração ou versão verificada |
 |---|---|
@@ -98,7 +100,6 @@ cargo fmt --all -- --check
 cargo test --locked -p macrosip-core
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
-cargo build --locked --release -p macrosip-cli
 cargo run --locked --release -p macrosip-cli -- doctor
 cargo test --locked -p macrosip-pjsip-sys native_partial_init_and_two_lifecycles -- --ignored
 cargo test --locked -p macrosip-pjsip stale_callback_after_native_engine_recreation -- --ignored
@@ -109,7 +110,9 @@ Cada teste optativo precisa do motor nativo, de UDP local e de um backend que se
 ```text
 cmake -S crates/macrosip-pjsip-sys/native/tests -B .build/audio-tests "-DCMAKE_PREFIX_PATH=$PWD/.build/pj-install"
 cmake --build .build/audio-tests --config Release
-ctest --test-dir .build/audio-tests -C Release --output-on-failure
+ctest --test-dir .build/audio-tests -C Release --output-on-failure --no-tests=error
 ```
+
+Em Developer PowerShell, acrescentar `-G "Visual Studio 17 2022" -A x64` à configuração CMake. O script `scripts/ci/test-native.py` reproduz os testes nativos, incluindo a verificação de que ambos os testes optativos foram encontrados e executados.
 
 Os ensaios de chamadas precisam de uma central local. O de privacidade usa um par RTP controlado e um servidor PipeWire próprio. Os resultados da execução e a validação de hardware são registados por sistema operativo. [Laboratório](laboratorio.md) · [Resultados](resultados.md)

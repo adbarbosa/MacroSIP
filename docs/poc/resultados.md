@@ -1,38 +1,42 @@
 # Resultados da prova de voz
 
-**14 de dezembro de 2026 · MacroSIP CLI 0.1.0 experimental · PJPROJECT 2.18.** Em KDE neon, duas instâncias reais da CLI registaram-se na mesma central Asterisk, alternaram a origem das chamadas e completaram dez ciclos no mesmo par de processos. A medição do marcador de voz usou um par RTP independente. A aceitação global fica **pendente** da execução nativa em Windows e da prova auditiva entre duas pessoas.
+**14 de dezembro de 2026 · MacroSIP CLI 0.1.0 experimental · PJPROJECT 2.18.** Em KDE neon, duas instâncias reais da CLI registaram-se na mesma central Asterisk, alternaram a origem das chamadas e completaram dez ciclos no mesmo par de processos. A medição do marcador de voz usou um par RTP independente. A execução nativa no runner Windows Server 2022 passou a compilação, o diagnóstico e os testes de ciclo de vida. A aceitação global continua **pendente** da prova auditiva entre duas pessoas e dos ensaios de chamada e privacidade do emissor em Windows.
 
 ## Estado por marco
 
+Em 14 de dezembro, a preparação da CI foi repetida numa cópia limpa em KDE neon, com PJPROJECT obtido da tag oficial e compilado de raiz. Passaram os 13 testes do núcleo antes da obtenção de PJ, rustfmt, Clippy, os 20 testes Rust do workspace, os dois optativos, os dois CTest, `doctor` e `self-test` com zero dispositivos ALSA. As fontes selecionadas de PJ e Resample permitiram reconstruir a CLI offline. O laboratório em loopback também passou em KDE neon com as versões Ubuntu de PipeWire 1.0.5 e WirePlumber 0.4.17, incluindo dez ciclos duplex e zero deteções do marcador antes do atendimento. Na primeira execução do GitHub, ambos os runners compilaram o produto com Cargo 1.100.1, mas a CLI terminou antes de apresentar a ajuda. A biblioteca ficou numa pasta intermédia após a mudança de layout de Cargo. A correção usa os caminhos do executável e do adaptador comunicados por Cargo. [Primeira execução](https://github.com/adbarbosa/MacroSIP/actions/runs/49326202453)
+
+Na revisão `6718927`, os dois runners x64 compilaram as fontes com Rust e Cargo 1.100.1. Em cada um passaram os 20 testes Rust do workspace, os dois testes optativos nativos e os dois CTest. A CLI executou `--help`, `--version`, `doctor` e `self-test` com ALSA em Ubuntu 24.04.5 e WMME em Windows Server 2022. O job do build Linux demorou 1 min 23 s, incluindo a montagem e a execução do pacote extraído. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263) · [Artefactos e reprodução](ci.md)
+
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
-| P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **pendente**. Scripts e perfil WMME preparados. |
+| P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **passou no runner**. Release MSVC com WMME, diagnóstico sem conta e ciclo de vida nativo. |
 | P2 · Registar e corrigir | **passou**. Desafio, expiração positiva, contacto na central, 401, 408, correção e desregisto. | **pendente** |
 | P3 · Fazer e receber chamadas | **passou**. Duas CLI Linux com origens alternadas, atendimento, rejeição, erros local/404/488 e comparação de codecs. | **pendente** |
 | P4 · Voz e privacidade | **pendente**. Passaram o marcador remoto antes/depois de 200, o cancelamento e a falha de captura. Falta a prova auditiva Linux ↔ Windows. | **pendente** |
 | P5 · Desligar e voltar a ligar | **pendente**. Passaram sinalização, remarcação com áudio sintético e libertação por PID. Falta a repetição da chamada com voz humana e equipamento identificado. | **pendente** |
 | P6 · Ciclo de vida | **passou** em Linux com sinalização real e dispositivos virtuais. Saídas durante registo, toque e conversa, evento antigo após recriação e dez ciclos sem acumulação. | **pendente** |
 
-## Ambiente e verificações independentes da central
+## Prova local em KDE neon e verificações nativas da CI
 
 KDE neon 24.04 x86_64, Rust e Cargo 1.99.1, GCC/G++ 13.3.0, CMake 3.30.5, ALSA 1.2.11, PipeWire 1.6.0 e WirePlumber 0.5.10. A central dedicada usou Asterisk 20.6.0 com o próprio módulo PJSIP. Os ensaios de chamadas correram em IPv4 loopback, fora da restrição inicial de sockets do ambiente de execução, sem ligações SIP a serviços externos. As versões, opções e dependências da CLI estão registadas no [guia de compilação](compilacao.md).
 
-| Modalidade | Procedimento | Linux | Windows |
+| Modalidade | Procedimento histórico em KDE neon | KDE neon x86_64 | Windows Server 2022 x64 na CI |
 |---|---|---|---|
-| Compilação nativa | Tag e HEAD de PJ iguais a `bd4a7189d83d94237b6f42f3b8274664dbe6ff94`. CMake Release e Cargo com `--locked`. Cópia temporária sem MicroSIP e sem relatórios, com prefixo de PJ verificado, compilou offline e arrancou com `--version`. | passou | pendente |
-| Análise estática | `cargo fmt --all -- --check` e Clippy workspace/all-targets com avisos tratados como erros. Cargo metadata confirmou GPL-3.0-only nas quatro crates. Três scripts PowerShell analisados sintaticamente em Linux. | passou | pendente para código gerado pelo MSVC |
-| Testes determinísticos Rust | `cargo test --locked --workspace` passou 20 testes por omissão, incluindo 13 no domínio, cinco no adaptador, um da CLI e um do layout ABI. Eventos SIP/media injetados cobrem repetição, fora de ordem e colisão de ID. | passou | pendente |
-| Testes determinísticos C | CTest passou 2/2. Política de áudio, conclusão reentrante/tardia, slot reutilizado, recusa de retirar/substituir uma conta e renovação tardia após desregisto. | passou | pendente |
-| Execução nativa sem central | `doctor` mostrou PJ 2.18, ALSA, 32 entradas de dispositivo enumeradas e ALSA/pipewire selecionado para captura e reprodução, com som PJ inativo. Prioridades PCMA=250, PCMU=249. `--help` e `--version` funcionaram. | passou | pendente |
-| Ciclo de vida nativo | `self-test` e teste optativo de sys passaram a falha pós-init e dois ciclos. Um programa de controlo C ligado ao mesmo PJ completou dois ciclos. No segundo teste optativo, dois motores reais foram recriados e o callback sintético de G101, com o mesmo token, época e ID da G102, foi ignorado. O controlo positivo da geração corrente finalizou uma vez. | passou | pendente |
+| Compilação nativa | Tag e HEAD de PJ iguais a `bd4a7189d83d94237b6f42f3b8274664dbe6ff94`. CMake Release e Cargo com `--locked`. Cópia temporária sem MicroSIP e sem relatórios, com prefixo de PJ verificado, compilou offline e arrancou com `--version`. | passou | Release de raiz e arranque com `--version` passaram |
+| Análise estática | `cargo fmt --all -- --check` e Clippy workspace/all-targets com avisos tratados como erros. Cargo metadata confirmou GPL-3.0-only nas quatro crates. Três scripts PowerShell analisados sintaticamente em Linux. | passou | rustfmt e Clippy passaram |
+| Testes determinísticos Rust | `cargo test --locked --workspace` passou 20 testes por omissão, incluindo 13 no domínio, cinco no adaptador, um da CLI e um do layout ABI. Eventos SIP/media injetados cobrem repetição, fora de ordem e colisão de ID. | passou | 20 passaram |
+| Testes determinísticos C | CTest passou 2/2. Política de áudio, conclusão reentrante/tardia, slot reutilizado, recusa de retirar/substituir uma conta e renovação tardia após desregisto. | passou | 2/2 passaram |
+| Execução nativa sem central | `doctor` mostrou PJ 2.18, ALSA, 32 entradas de dispositivo enumeradas e ALSA/pipewire selecionado para captura e reprodução, com som PJ inativo. Prioridades PCMA=250, PCMU=249. `--help` e `--version` funcionaram. | passou | Ajuda, versão e `doctor` WMME passaram |
+| Ciclo de vida nativo | `self-test` e teste optativo de sys passaram a falha pós-init e dois ciclos. Um programa de controlo C ligado ao mesmo PJ completou dois ciclos. No segundo teste optativo, dois motores reais foram recriados e o callback sintético de G101, com o mesmo token, época e ID da G102, foi ignorado. O controlo positivo da geração corrente finalizou uma vez. | passou | `self-test` e ambos os testes optativos passaram |
 | Proteção do segredo | O runner procurou os segredos sintéticos e cabeçalhos Authorization na saída de ambas as CLI. O ensaio PTY verificou eco desligado antes da introdução, ausência do segredo na saída e argumentos e restauro do terminal após leitura e Ctrl+C durante o pedido. | passou | pendente |
 | Execução com hardware | Duas pessoas em máquinas separadas, códigos distintos ouvidos e confirmados nos dois sentidos, troca de iniciativa e nova chamada. | pendente | pendente |
 
-Nenhum ensaio recorreu a compilação cruzada. O equipamento Linux foi enumerado em `doctor`. O áudio usado nos testes automáticos foi gerado num grafo privado. O ambiente disponível não inclui uma máquina Windows MSVC nem dois interlocutores que possam confirmar a audição.
+As compilações registadas são nativas. Na prova local histórica, `doctor` enumerou o equipamento da máquina KDE neon. O laboratório usou áudio sintético num grafo privado. A prova com duas pessoas e equipamento físico em KDE neon e Windows continua pendente.
 
 ## Evidência por comportamento
 
-| ID | Comportamento e observação | Linux | Windows |
+| ID | Comportamento e observação | KDE neon x86_64 | Windows x64 |
 |---|---|---|---|
 | A01 | 7101 e 7102 obtiveram desafio e 200 com expiração positiva. O runner confirmou ambas em `pjsip show contacts` e a remoção após desregisto 200. O contacto 7101 tinha 120 s restantes na AstDB. | passou | pendente |
 | A02 | O segredo incorreto produziu 401 final e zero contactos. Com o segredo correto no mesmo processo, o registo passou. | passou | pendente |
@@ -77,4 +81,4 @@ Os dez especialistas trabalharam por lotes de até três subagentes em paralelo 
 
 A comparação final cobriu caminhos relativos e conteúdo de cada ficheiro, por ordem lexical. Os hashes SHA-256 agregados coincidiram com os que foram calculados antes da implementação: `13d84eade6b7fc11a9b90c6d0c0e249ac5b05e6958613979bbc40b73a744e91c` para os 232 ficheiros de MicroSIP e `62e3414682ccf33a85dbc8e7f4295816195439487551cdb9f7f187f3a05740d1` para os oito relatórios. A raiz não era uma árvore Git inicializada. A revisão verificou diretamente os ficheiros, ligações Markdown, metadados de licença e exclusões de artefactos.
 
-**Primeiro ensaio pendente.** Em Windows x64, compilar em Developer PowerShell com os scripts entregues e executar `doctor` e `self-test`. Depois, registar 7102 na central privada, chamar 7101 em KDE neon e realizar a prova de códigos, libertação por PID e remarcação nas duas máquinas. A sonda Windows distingue sessão do processo e atividade global do endpoint. A compilação MSVC e essa observação só podem ser aprovadas com execução nativa. [Comandos Windows](windows.md) · [Guião de laboratório](laboratorio.md)
+**Próximo ensaio com hardware.** Num posto Windows x64, executar `doctor` com os dispositivos do ensaio, registar 7102 na central privada e chamar 7101 em KDE neon. Duas pessoas devem confirmar os códigos nos dois sentidos e repetir a chamada com a origem invertida. Medir a libertação por PID nas duas máquinas e verificar a privacidade do emissor Windows antes do atendimento. [Comandos Windows](windows.md) · [Guião de laboratório](laboratorio.md)

@@ -9,16 +9,22 @@ from pathlib import Path
 import platform
 import subprocess
 
-from pj_revision import COMMIT, ROOT, TAG, verify_checkout
+from pj_revision import COMMIT, ROOT, TAG, verify_checkout, verify_source_kit
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--source", type=Path, default=ROOT / ".build/pjproject")
+origin = parser.add_mutually_exclusive_group()
+origin.add_argument("--source", type=Path, default=ROOT / ".build/pjproject")
+origin.add_argument("--source-kit", action="store_true", help="Usar pjproject/ e o manifesto do kit de fontes extraído.")
 parser.add_argument("--prefix", type=Path, default=ROOT / ".build/pj-install")
 parser.add_argument("--build", type=Path, default=ROOT / ".build/pj-build")
 parser.add_argument("--alsa-prefix", type=Path, help="Prefixo de desenvolvimento ALSA alternativo em Linux.")
 args = parser.parse_args()
-source, prefix, build = (p.resolve() for p in (args.source, args.prefix, args.build))
-verify_checkout(source)
+source = (ROOT / "pjproject" if args.source_kit else args.source).resolve()
+prefix, build = args.prefix.resolve(), args.build.resolve()
+if args.source_kit:
+    verify_source_kit(source)
+else:
+    verify_checkout(source)
 if platform.machine().lower() not in ("x86_64", "amd64"):
     raise SystemExit("A PoC suporta compilação nativa x86_64.")
 system = platform.system()
@@ -49,6 +55,7 @@ for value in installed:
     path = Path(value)
     files[path.relative_to(prefix).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
 receipt = {"version": TAG, "commit": COMMIT, "system": system, "backend": backend,
+           "source": "source-kit" if args.source_kit else "git",
            "cmake_profile_sha256": hashlib.sha256(profile.read_bytes()).hexdigest(),
            "files": files}
 (prefix / "macrosip-pj.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")

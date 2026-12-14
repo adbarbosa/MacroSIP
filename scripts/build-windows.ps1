@@ -29,7 +29,7 @@ try {
         & python @BuildArgs
         if ($LASTEXITCODE -ne 0) { throw "Falha na compilacao nativa PJ ($LASTEXITCODE)." }
     }
-    & cargo build --locked --release -p macrosip-cli
+    & python scripts/build-cli.py
     if ($LASTEXITCODE -ne 0) { throw "Falha na compilacao Rust/MSVC ($LASTEXITCODE)." }
 } finally {
     $env:MACROSIP_PJ_PREFIX = $PreviousPrefix
