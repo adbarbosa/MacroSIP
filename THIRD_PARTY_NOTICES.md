@@ -22,6 +22,8 @@ Inventário da compilação local de 14 de dezembro de 2026 em KDE neon x86_64. 
 
 **Windows.** Em Windows Server 2022 x64, MSVC 14.44.35207 e Windows SDK 10.0.26100.0 compilaram o perfil WMME. `dumpbin /DEPENDENTS` identificou no adaptador os imports de WINMM, WS2_32, ole32, KERNEL32, VCRUNTIME140 e Universal CRT. O executável importa a DLL própria, as APIs do sistema e os runtimes indicados no manifesto. O pacote fornece apenas os dois binários MacroSIP. O destinatário obtém o runtime MSVC x64 da Microsoft quando necessário. [Build e manifestos da CI](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263) · [Redistributable oficial](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 
+**Adaptação Linux de 15 de dezembro de 2026.** O MacroSIP aplica a alteração local `cmake/pj-alsa-capture.patch` a uma cópia de `pjmedia/src/pjmedia-audiodev/alsa_dev.c` de PJPROJECT 2.18. A alteração permite parar a captura sem aguardar novas amostras. A fonte original conserva os avisos de Teluu Inc., Keystream AB e Konftel AB e a licença GPL-2.0-or-later. O kit inclui a fonte, a alteração e o procedimento de aplicação. [Fonte original](https://github.com/pjsip/pjproject/blob/bd4a7189d83d94237b6f42f3b8274664dbe6ff94/pjmedia/src/pjmedia-audiodev/alsa_dev.c)
+
 ## Conservação e distribuição
 
 1. Arquivar, para cada binário, a versão exata das fontes MacroSIP, o Cargo.lock, a revisão PJ completa, a origem dos componentes, os avisos e as alterações locais nas fontes entregues. Na PoC, o único ficheiro gerado admissível no checkout PJ é o cabeçalho de configuração local vazio criado por CMake.

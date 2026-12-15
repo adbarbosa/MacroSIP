@@ -2,6 +2,7 @@
 
 ## Em desenvolvimento
 
+- Em Linux, a captura ALSA verifica o pedido de paragem mesmo quando deixa de receber áudio. Isto evita que o fecho da chamada fique à espera de mais amostras e retenha os dispositivos PipeWire. Recompilar PJPROJECT com `bash scripts/build-linux.sh` para atualizar um prefixo anterior. [Compilação](docs/poc/compilacao.md)
 - Nos dez ciclos de áudio virtual do laboratório Linux, a sonda PipeWire pode repetir uma leitura indisponível dentro dos cinco segundos de cada observação. O ensaio continua a exigir captura e reprodução durante a chamada e a libertação de todos os nós e ligações após desligar.
 - O resultado conjunto de Linux e Windows identifica o evento que o produziu. A proteção da `main` pode exigir o check específico do pull request.
 - A CI compilou a CLI e executou `doctor`, `self-test`, 20 testes Rust do workspace, dois testes nativos optativos e dois CTest em Ubuntu 24.04 e Windows Server 2022 x64. Cada build monta um pacote experimental e as fontes correspondentes. O laboratório em loopback aceita também WirePlumber 0.4 do Ubuntu 24.04 e pode exercitar o binário descarregado. [CI e reprodução](docs/poc/ci.md)

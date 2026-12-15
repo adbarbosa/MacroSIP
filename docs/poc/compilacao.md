@@ -24,6 +24,8 @@ A obtenção é explícita. O primeiro script faz o clone caso a pasta ainda nã
 
 O build executa `python3 cmake/build-pj.py`, que configura CMake com `--fresh -C cmake/pj-profile.cmake`, exige ALSA, compila em Release e instala em `.build/pj-install`. Segue-se `python3 scripts/build-cli.py`, que chama Cargo em Release com `--locked` e instala o adaptador junto do executável pelos caminhos emitidos na saída JSON de Cargo. Os diretórios predefinidos da fonte e da compilação são `.build/pjproject` e `.build/pj-build`. As variáveis CMake resolvidas podem ser consultadas com `cmake -LAH -N .build/pj-build`.
 
+Em Linux, o CMake copia `alsa_dev.c` para `.build/pj-build/macrosip-alsa/` e aplica a correção de captura com `git apply`. Compila essa cópia em `pjmedia-audiodev` e mantém a árvore de origem verificável. O recibo inclui o SHA-256 da correção. Se o prefixo for anterior à correção ou a soma diferir, executar novamente `bash scripts/build-linux.sh` para reconstruir PJPROJECT e o adaptador. [Configuração ALSA](../../cmake/pj-alsa.cmake) · [Correção](../../cmake/pj-alsa-capture.patch)
+
 Se os ficheiros de desenvolvimento ALSA estiverem num prefixo local, definir `MACROSIP_ALSA_PREFIX` com o diretório que contém `include/` e `lib/` antes de invocar o build. Nesta máquina o cabeçalho e a ligação de desenvolvimento do pacote oficial 1.2.11-1ubuntu0.6 foram extraídos no workspace. A biblioteca partilhada efetiva foi a da distribuição. Com esse prefixo, o comando de compilação é:
 
 ```bash
@@ -112,6 +114,8 @@ cmake -S crates/macrosip-pjsip-sys/native/tests -B .build/audio-tests "-DCMAKE_P
 cmake --build .build/audio-tests --config Release
 ctest --test-dir .build/audio-tests -C Release --output-on-failure --no-tests=error
 ```
+
+Em Linux, o CTest inclui ainda `alsa_capture_release`. O teste usa uma thread de captura PJ com um PCM virtual, simula leituras parciais, uma sobrecarga e uma fonte que deixa de fornecer áudio. Confirma a entrega de uma trama completa e o fecho da captura. Para repetir, executar `ctest --test-dir .build/audio-tests -R alsa_capture_release --repeat until-fail:100 --output-on-failure`.
 
 Em Developer PowerShell, acrescentar `-G "Visual Studio 17 2022" -A x64` à configuração CMake. O script `scripts/ci/test-native.py` reproduz os testes nativos, incluindo a verificação de que ambos os testes optativos foram encontrados e executados.
 

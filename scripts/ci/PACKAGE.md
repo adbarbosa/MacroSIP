@@ -14,7 +14,7 @@ O kit inclui as fontes MacroSIP, a seleção da revisão PJPROJECT 2.18 usada pe
 
 `evidence/` contém os valores efetivos da configuração CMake do perfil e o recibo da instalação de referência. Os ficheiros instalados, incluindo as bibliotecas estáticas, aparecem nesse recibo com as suas somas SHA-256. `MANIFEST.json` identifica as ferramentas, o sistema, os imports e os ficheiros do pacote binário. O texto da GPL acompanha o produto em `LICENSE`.
 
-Na raiz do kit extraído, com a toolchain Rust indicada no manifesto, Python 3 e CMake ≥ 3.28 instalados, execute os comandos seguintes. Em Linux prepare GCC, G++, Make e os cabeçalhos ALSA de desenvolvimento. Em Windows abra a Developer PowerShell x64 com Visual Studio 2022, v143 e Windows SDK.
+Na raiz do kit extraído, com a toolchain Rust indicada no manifesto, Python 3 e CMake ≥ 3.28 instalados, execute os comandos seguintes. Em Linux prepare GCC, G++, Make, Git e os cabeçalhos ALSA de desenvolvimento. O CMake usa Git localmente para aplicar `cmake/pj-alsa-capture.patch` a uma cópia do backend de captura. Em Windows abra a Developer PowerShell x64 com Visual Studio 2022, v143 e Windows SDK.
 
 ```bash
 python3 cmake/build-pj.py --source-kit

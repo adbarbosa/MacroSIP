@@ -16,6 +16,13 @@ string(JSON expected_profile GET "${receipt}" cmake_profile_sha256)
 if(NOT profile STREQUAL expected_profile)
     message(FATAL_ERROR "PJPROJECT build options changed. Rebuild the native prefix.")
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/pj-alsa-capture.patch" patch)
+    string(JSON installed_patch ERROR_VARIABLE missing_patch GET "${receipt}" alsa_capture_patch_sha256)
+    if(missing_patch OR NOT patch STREQUAL installed_patch)
+        message(FATAL_ERROR "PJPROJECT ALSA fix missing or outdated. Rebuild with scripts/build-linux.sh.")
+    endif()
+endif()
 
 # Verify the installed files before allowing the package to supply CMake code
 # or headers to the adapter. The local receipt records a trusted prior build.

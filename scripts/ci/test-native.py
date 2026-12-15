@@ -62,7 +62,10 @@ def c_tests():
         if int(suite.attrib["skipped"]) or int(suite.attrib["disabled"]):
             raise SystemExit("A execução do CTest omitiu testes.")
         ran = {case.attrib["name"] for case in suite.findall("testcase") if case.attrib["status"] == "run"}
-        missing = {"audio_policy_and_completions", "account_replacement_and_withdrawal"} - ran
+        required = {"audio_policy_and_completions", "account_replacement_and_withdrawal"}
+        if not WINDOWS:
+            required.add("alsa_capture_release")
+        missing = required - ran
         if missing:
             raise SystemExit(f"Testes em falta no resultado CTest: {sorted(missing)}")
 
