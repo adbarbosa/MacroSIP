@@ -38,6 +38,8 @@ configure = ["cmake", "--fresh", "-S", str(source), "-B", str(build), "-C", str(
              f"-DCMAKE_INSTALL_PREFIX={prefix}", f"-DPJMEDIA_WITH_AUDIODEV_{backend}=ON"]
 if system == "Windows":
     configure.extend(["-G", "Visual Studio 17 2022", "-A", "x64"])
+else:
+    configure.append(f"-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={ROOT / 'cmake/pj-alsa.cmake'}")
 if args.alsa_prefix:
     configure.append(f"-DCMAKE_PREFIX_PATH={args.alsa_prefix.resolve()}")
 subprocess.run(configure, check=True)
@@ -58,5 +60,8 @@ receipt = {"version": TAG, "commit": COMMIT, "system": system, "backend": backen
            "source": "source-kit" if args.source_kit else "git",
            "cmake_profile_sha256": hashlib.sha256(profile.read_bytes()).hexdigest(),
            "files": files}
+if system == "Linux":
+    patch = ROOT / "cmake/pj-alsa-capture.patch"
+    receipt["alsa_capture_patch_sha256"] = hashlib.sha256(patch.read_bytes()).hexdigest()
 (prefix / "macrosip-pj.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
 print(f"PJPROJECT {TAG} ({backend}), instalação comprovada em {prefix}")

@@ -20,6 +20,9 @@ fn main() {
         "Use a native Linux x64 or Windows MSVC x64 build"
     );
     let windows = target == "x86_64-pc-windows-msvc";
+    if !windows {
+        println!("cargo:rerun-if-changed=../../cmake/pj-alsa-capture.patch");
+    }
     assert!(
         windows || target == "x86_64-unknown-linux-gnu",
         "Unsupported target: {target}"

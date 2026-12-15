@@ -1,0 +1,69 @@
+--- a/pjmedia/src/pjmedia-audiodev/alsa_dev.c
++++ b/pjmedia/src/pjmedia-audiodev/alsa_dev.c
+@@ -37,2 +37,4 @@
+ #include <errno.h>
++/* MacroSIP, 2026-12-15: make capture interruptible during device shutdown. */
++#include <stdatomic.h>
+ #include <alsa/asoundlib.h>
+@@ -122,3 +124,3 @@
+     int                  rec_id;        /* Capture device id            */
+-    int                  quit;
++    atomic_int           quit;
+
+@@ -627,2 +629,3 @@
+     snd_pcm_uframes_t nframes  = stream->ca_frames;
++    snd_pcm_uframes_t captured = 0;
+     void* user_data            = stream->user_data;
+@@ -666,9 +669,22 @@
+
+-        pj_bzero (buf, size);
+-        result = snd_pcm_readi (pcm, buf, nframes);
++        /* A duplex PCM can stop producing capture frames as soon as
++         * playback stops. Never wait indefinitely for the next period:
++         * the owner joins this thread before it closes either PCM.
++         */
++        result = snd_pcm_readi(pcm, buf + snd_pcm_frames_to_bytes(pcm, captured),
++                               nframes - captured);
++        if (stream->quit)
++            break;
++        if (result == 0 || result == -EAGAIN || result == -EINTR) {
++            pj_thread_sleep(5);
++            continue;
++        }
+         if (result == -EPIPE) {
+             PJ_LOG (4,(THIS_FILE, "ca_thread_func: overrun!"));
+-            snd_pcm_prepare (pcm);
+-            continue;
+-        } else if (result < 0) {
++            captured = 0;
++            result = snd_pcm_prepare(pcm);
++            if (result >= 0)
++                continue;
++        }
++        if (result < 0) {
+             PJ_LOG (4,(THIS_FILE, "ca_thread_func: error reading data!"));
+@@ -677,4 +693,7 @@
+         }
+-        if (stream->quit)
+-            break;
++        /* Only complete periods advance the timestamp or reach pjmedia. */
++        captured += result;
++        if (captured < nframes)
++            continue;
++        captured = 0;
+
+@@ -1083,2 +1102,9 @@
+
++    if (snd_pcm_frames_to_bytes(stream->ca_pcm, stream->ca_frames) !=
++            (snd_pcm_sframes_t)stream->ca_buf_size ||
++        snd_pcm_nonblock(stream->ca_pcm, 1) < 0)
++    {
++        goto on_error;
++    }
++
+     if (param->flags & PJMEDIA_AUD_DEV_CAP_INPUT_VOLUME_SETTING) {
+@@ -1129,3 +1155,3 @@
+     stream->ca_cb     = rec_cb;
+-    stream->quit      = 0;
++    atomic_init(&stream->quit, 0);
+     pj_memcpy(&stream->param, param, sizeof(*param));

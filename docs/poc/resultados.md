@@ -1,6 +1,6 @@
 # Resultados da prova de voz
 
-**14 de dezembro de 2026 · MacroSIP CLI 0.1.0 experimental · PJPROJECT 2.18.** Em KDE neon, duas instâncias reais da CLI registaram-se na mesma central Asterisk, alternaram a origem das chamadas e completaram dez ciclos no mesmo par de processos. A medição do marcador de voz usou um par RTP independente. A execução nativa no runner Windows Server 2022 passou a compilação, o diagnóstico e os testes de ciclo de vida. A aceitação global continua **pendente** da prova auditiva entre duas pessoas e dos ensaios de chamada e privacidade do emissor em Windows.
+**15 de dezembro de 2026 · MacroSIP CLI 0.1.0 experimental · PJPROJECT 2.18.** Em KDE neon, duas instâncias reais da CLI registaram-se na mesma central Asterisk, alternaram a origem das chamadas e completaram dez ciclos no mesmo par de processos. A medição do marcador de voz usou um par RTP independente. A execução nativa no runner Windows Server 2022 passou a compilação, o diagnóstico e os testes de ciclo de vida. A aceitação global continua **pendente** da prova auditiva entre duas pessoas e dos ensaios de chamada e privacidade do emissor em Windows.
 
 ## Estado por marco
 
@@ -14,7 +14,15 @@ Em KDE neon, o ensaio com a sonda corrigida usou o binário Linux publicado por 
 
 Um ensaio local também identificou uma espera distinta durante o fecho do áudio. Seis leituras consecutivas ainda mostravam dois nós e três ligações. A CLI respondeu às primeiras seis consultas `devices`, mas não respondeu à sétima nos 3,8 segundos que restavam. O observador passou a aguardar pelo estado esperado no grafo antes de consultar a CLI. O diagnóstico de prazo esgotado identifica a operação em curso e a última observação.
 
-Com essa ordem de observação, uma série de dez chamadas passou. Noutra série, após desligar, 28 leituras válidas do mesmo PID mostraram dois nós e três ligações ao longo dos cinco segundos. A CLI permaneceu viva e o ensaio falhou. Cinco segundos depois do limite, uma leitura de diagnóstico ainda mostrava os mesmos totais. A causa da retenção de nós e ligações em KDE neon está por determinar. Para reproduzir, repetir a fase `--phase cycles --virtual-audio` do [guião do laboratório](laboratorio.md) com o pacote Linux de `95ea99d`.
+Com essa ordem de observação, uma série de dez chamadas passou. Noutra série, após desligar, 28 leituras válidas do mesmo PID mostraram dois nós e três ligações ao longo dos cinco segundos. A CLI permaneceu viva e o ensaio falhou. Cinco segundos depois do limite, uma leitura de diagnóstico ainda mostrava os mesmos totais.
+
+### Libertação da captura ALSA em 15 de dezembro
+
+Em KDE neon, a fase `--phase cycles --virtual-audio` com o binário de `95ea99d` reproduziu a retenção no sétimo ciclo da segunda série. Trinta leituras em cinco segundos mostraram dois nós e três ligações. A reprodução tinha parado. O temporizador de fecho de PJ aguardava em `alsa_stream_stop` pelo fim da thread de captura, que continuava em `poll` dentro de `snd_pcm_mmap_readi`. A CLI não respondia a `devices`. A compilação local de `d257518` com símbolos completou três séries sem reproduzir a falha.
+
+O teste `alsa_capture_release` usa a thread real de PJ com leituras simuladas e verifica o modo de captura, a entrega de uma trama completa após leituras parciais e o fecho quando a fonte para. Falhou com o backend original e passou 100 vezes consecutivas com a correção. Em Linux passaram também os 20 testes Rust, os dois optativos, os três CTest e os dez testes da sonda. Neste posto, a configuração ALSA vazia provocou o erro de inicialização PJ 420002 em ambas as versões. A validação local usou o PCM virtual do laboratório.
+
+Com o backend corrigido, cinco séries de dez chamadas e o laboratório completo passaram à primeira tentativa. Ao todo, as 60 chamadas com áudio sintético produziram 120 confirmações de áudio ativo e 120 retornos a zero nós e zero ligações com PJ inativo dentro de cinco segundos. Em duplex, o par recebeu 32, 32 e 50 pacotes em 183, sem detetar o marcador de 440 Hz. Após o atendimento detetou-o em 18/18 e 18/21 pacotes. Passaram ainda o cenário sem captura e o ensaio de terminal. Para repetir, recompilar PJPROJECT e executar cinco vezes a fase de ciclos seguida de `bash scripts/ci/lab-linux.sh`. [Compilação e CTest](compilacao.md) · [Guião de laboratório](laboratorio.md)
 
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
@@ -23,7 +31,7 @@ Com essa ordem de observação, uma série de dez chamadas passou. Noutra série
 | P3 · Fazer e receber chamadas | **passou**. Duas CLI Linux com origens alternadas, atendimento, rejeição, erros local/404/488 e comparação de codecs. | **pendente** |
 | P4 · Voz e privacidade | **pendente**. Passaram o marcador remoto antes/depois de 200, o cancelamento e a falha de captura. Falta a prova auditiva Linux ↔ Windows. | **pendente** |
 | P5 · Desligar e voltar a ligar | **pendente**. Passaram sinalização, remarcação com áudio sintético e libertação por PID. Falta a repetição da chamada com voz humana e equipamento identificado. | **pendente** |
-| P6 · Ciclo de vida | Passaram as saídas durante registo, toque e conversa e a rejeição do evento antigo após recriação. **Pendente** a libertação consistente do áudio virtual após desligar nas séries de dez chamadas. | **pendente** |
+| P6 · Ciclo de vida | **Passou com áudio virtual**. Saídas durante registo, toque e conversa, rejeição de evento antigo após recriação e libertação dos dispositivos nas seis séries de dez chamadas. | **pendente** |
 
 ## Prova local em KDE neon e verificações nativas da CI
 
