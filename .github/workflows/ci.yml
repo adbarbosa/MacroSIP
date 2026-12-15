@@ -116,6 +116,7 @@ jobs:
           git --version
           cmake --version
           python3 --version
+          python3 -m unittest discover -s lab -p 'test_pipewire.py'
           cargo fmt --all -- --check
           cargo test --locked -p macrosip-core
           bash scripts/fetch-linux.sh

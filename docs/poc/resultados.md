@@ -8,6 +8,14 @@ Em 14 de dezembro, a preparação da CI foi repetida numa cópia limpa em KDE ne
 
 Na revisão `6718927`, os dois runners x64 compilaram as fontes com Rust e Cargo 1.100.1. Em cada um passaram os 20 testes Rust do workspace, os dois testes optativos nativos e os dois CTest. A CLI executou `--help`, `--version`, `doctor` e `self-test` com ALSA em Ubuntu 24.04.5 e WMME em Windows Server 2022. O job do build Linux demorou 1 min 23 s, incluindo a montagem e a execução do pacote extraído. [Execução da CI de `6718927`](https://github.com/adbarbosa/MacroSIP/actions/runs/49327143263) · [Artefactos e reprodução](ci.md)
 
+No primeiro push da CI integrada em `main` (`95ea99d`), a sonda PipeWire terminou com código 1 durante os ciclos de áudio virtual. O registo desse ensaio não permitiu identificar a causa da leitura indisponível. A repetição isolada do laboratório passou. Dez testes com relógio e grafos simulados verificam agora a recuperação após uma leitura indisponível, a recusa de estados de áudio incorretos, a saída da CLI e o limite comum de cinco segundos. [Primeira tentativa](https://github.com/adbarbosa/MacroSIP/actions/runs/49353618450/job/151883996753) · [Repetição](https://github.com/adbarbosa/MacroSIP/actions/runs/49353618450/job/151886093172)
+
+Em KDE neon, o ensaio com a sonda corrigida usou o binário Linux publicado por esse push, Asterisk local e áudio sintético em PipeWire privado. Para reproduzir a condição intermitente, o primeiro `pw-dump` do ensaio de ciclos devolveu código 1. As recolhas seguintes usaram o executável do sistema. As duas CLI completaram dez chamadas, com vinte observações de áudio ativo e vinte confirmações da libertação de todos os nós e ligações.
+
+Um ensaio local também identificou uma espera distinta durante o fecho do áudio. Seis leituras consecutivas ainda mostravam dois nós e três ligações. A CLI respondeu às primeiras seis consultas `devices`, mas não respondeu à sétima nos 3,8 segundos que restavam. O observador passou a aguardar pelo estado esperado no grafo antes de consultar a CLI. O diagnóstico de prazo esgotado identifica a operação em curso e a última observação.
+
+Com essa ordem de observação, uma série de dez chamadas passou. Noutra série, após desligar, 28 leituras válidas do mesmo PID mostraram dois nós e três ligações ao longo dos cinco segundos. A CLI permaneceu viva e o ensaio falhou. Cinco segundos depois do limite, uma leitura de diagnóstico ainda mostrava os mesmos totais. A causa da retenção de nós e ligações em KDE neon está por determinar. Para reproduzir, repetir a fase `--phase cycles --virtual-audio` do [guião do laboratório](laboratorio.md) com o pacote Linux de `95ea99d`.
+
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
 | P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **passou no runner**. Release MSVC com WMME, diagnóstico sem conta e ciclo de vida nativo. |
@@ -15,7 +23,7 @@ Na revisão `6718927`, os dois runners x64 compilaram as fontes com Rust e Cargo
 | P3 · Fazer e receber chamadas | **passou**. Duas CLI Linux com origens alternadas, atendimento, rejeição, erros local/404/488 e comparação de codecs. | **pendente** |
 | P4 · Voz e privacidade | **pendente**. Passaram o marcador remoto antes/depois de 200, o cancelamento e a falha de captura. Falta a prova auditiva Linux ↔ Windows. | **pendente** |
 | P5 · Desligar e voltar a ligar | **pendente**. Passaram sinalização, remarcação com áudio sintético e libertação por PID. Falta a repetição da chamada com voz humana e equipamento identificado. | **pendente** |
-| P6 · Ciclo de vida | **passou** em Linux com sinalização real e dispositivos virtuais. Saídas durante registo, toque e conversa, evento antigo após recriação e dez ciclos sem acumulação. | **pendente** |
+| P6 · Ciclo de vida | Passaram as saídas durante registo, toque e conversa e a rejeição do evento antigo após recriação. **Pendente** a libertação consistente do áudio virtual após desligar nas séries de dez chamadas. | **pendente** |
 
 ## Prova local em KDE neon e verificações nativas da CI
 

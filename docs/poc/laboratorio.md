@@ -66,6 +66,10 @@ Durante a conversa devem existir nós e ligações de captura e reprodução des
 
 ## Ensaios automáticos em Linux
 
+Nos dez ciclos de áudio virtual, cada observação dispõe de cinco segundos para confirmar o grafo PipeWire e o estado de PJ. Durante a chamada, o ensaio aguarda pelos nós de captura e reprodução e pelas ligações ao processo. Depois de desligar, aguarda por zero nós e zero ligações. Quando o grafo apresenta o estado esperado, envia `devices` à CLI para confirmar o estado de PJ dentro do tempo restante. Uma leitura indisponível pode ser repetida enquanto a CLI estiver viva. A saída da CLI ou o fim do prazo sem confirmação faz falhar o ensaio.
+
+Para testar o tratamento destas leituras com um relógio e grafos simulados, execute `python3 -m unittest discover -s lab -p 'test_pipewire.py'`. A CI Linux executa estes testes em cada build.
+
 A partir da raiz, com a CLI de release e a instalação de Asterisk disponíveis, executar os seguintes comandos. Os comandos com dispositivos virtuais usam PipeWire, o plugin ALSA de PipeWire e WirePlumber 0.4 ou 0.5 com uma instância privada, uma fonte sintética de 440 Hz e uma saída virtual. Para ensaiar o binário de um pacote extraído, executar `bash scripts/ci/lab-linux.sh /caminho/para/macrosip-cli` com `dbus-run-session` disponível.
 
 ```bash
