@@ -14,6 +14,8 @@ Em KDE neon, o ensaio com a sonda corrigida usou o binário Linux publicado por 
 
 Um ensaio local também identificou uma espera distinta durante o fecho do áudio. Seis leituras consecutivas ainda mostravam dois nós e três ligações. A CLI respondeu às primeiras seis consultas `devices`, mas não respondeu à sétima nos 3,8 segundos que restavam. O observador passou a aguardar pelo estado esperado no grafo antes de consultar a CLI. O diagnóstico de prazo esgotado identifica a operação em curso e a última observação.
 
+Com essa ordem de observação, uma série de dez chamadas passou. Noutra série, após desligar, 28 leituras válidas do mesmo PID mostraram dois nós e três ligações ao longo dos cinco segundos. A CLI permaneceu viva e o ensaio falhou. Cinco segundos depois do limite, uma leitura de diagnóstico ainda mostrava os mesmos totais. A causa da retenção de nós e ligações em KDE neon está por determinar. Para reproduzir, repetir a fase `--phase cycles --virtual-audio` do [guião do laboratório](laboratorio.md) com o pacote Linux de `95ea99d`.
+
 | Marco | KDE neon x86_64 | Windows x64 MSVC |
 |---|---|---|
 | P1 · Compilar e arrancar | **passou**. Release, diagnóstico sem conta, falha parcial e duas reinicializações no mesmo processo. | **passou no runner**. Release MSVC com WMME, diagnóstico sem conta e ciclo de vida nativo. |
@@ -21,7 +23,7 @@ Um ensaio local também identificou uma espera distinta durante o fecho do áudi
 | P3 · Fazer e receber chamadas | **passou**. Duas CLI Linux com origens alternadas, atendimento, rejeição, erros local/404/488 e comparação de codecs. | **pendente** |
 | P4 · Voz e privacidade | **pendente**. Passaram o marcador remoto antes/depois de 200, o cancelamento e a falha de captura. Falta a prova auditiva Linux ↔ Windows. | **pendente** |
 | P5 · Desligar e voltar a ligar | **pendente**. Passaram sinalização, remarcação com áudio sintético e libertação por PID. Falta a repetição da chamada com voz humana e equipamento identificado. | **pendente** |
-| P6 · Ciclo de vida | **passou** em Linux com sinalização real e dispositivos virtuais. Saídas durante registo, toque e conversa, evento antigo após recriação e dez ciclos sem acumulação. | **pendente** |
+| P6 · Ciclo de vida | Passaram as saídas durante registo, toque e conversa e a rejeição do evento antigo após recriação. **Pendente** a libertação consistente do áudio virtual após desligar nas séries de dez chamadas. | **pendente** |
 
 ## Prova local em KDE neon e verificações nativas da CI
 
